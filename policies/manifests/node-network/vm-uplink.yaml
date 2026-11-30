@@ -1,0 +1,48 @@
+# Gives VMs a path to the datacenter VLANs: two NICs -> bond2 -> OVS bridge br-vm -> OVN localnet "vm-trunk".
+# Any of the three VM network options (NAD, UDN, CUDN) that reaches a physical VLAN needs this mapping.
+# nmstate rolls a node back automatically if the change breaks its connectivity.
+# NIC layout in this template: bond0 = management (install time), bond1 = storage (storage-network policy),
+# bond2 = VM traffic (this file), bond3 = live migration (migration-network policy).
+# The VM networks on this mapping are the NADs in policies/manifests/vm-networks/ (one per port group; storage VLAN
+# port groups use the storage bond instead, through the storage-trunk mapping in storage-network).
+# The switch ports must carry every VM VLAN tagged. MTU 1500 and active-backup match a VMware DVS with port-ID
+# teaming; use 802.3ad if the switches run LACP.
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: vm-uplink
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  maxUnavailable: 1                  # one node at a time
+  desiredState:
+    interfaces:
+      - name: bond2
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: false
+        ipv6:
+          enabled: false
+        link-aggregation:
+          mode: active-backup        # no LACP needed
+          options:
+            miimon: "100"
+          port:
+            - ens5f2                 # CHANGEME: NIC on fabric/switch A
+            - ens5f3                 # CHANGEME: NIC on fabric/switch B
+      - name: br-vm
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options:
+            stp: false
+          port:
+            - name: bond2
+    ovn:
+      bridge-mappings:
+        - localnet: vm-trunk         # the name NADs and CUDNs refer to as the physical network
+          bridge: br-vm
+          state: present

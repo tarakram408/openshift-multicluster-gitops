@@ -1,0 +1,63 @@
+# ocp-a: production cluster, primary site (DC1), imported into the hub from git.
+# Install the cluster first (Assisted Installer, agent-based installer, or clusterinstance.yaml for a hub-driven
+# install). Argo CD then creates this ManagedCluster, and the import controller finishes the import once an
+# auto-import-secret exists in the ocp-a namespace on the hub (created by hand, never in git):
+#   oc -n ocp-a create secret generic auto-import-secret --from-literal=autoImportRetry=5 --from-file=kubeconfig=<ocp-a kubeconfig>
+# The labels drive every Placement: env=prod + cluster set prod bind the policies in policies/ (dr-role=primary
+# adds the VMware migration source and site-primary), the config.example.com/* switches bind common/.
+apiVersion: cluster.open-cluster-management.io/v1
+kind: ManagedCluster
+metadata:
+  name: ocp-a
+  labels:
+    cluster.open-cluster-management.io/clusterset: prod
+    env: prod
+    dr-role: primary
+    site: dc1
+    # Set here because a cluster imported from YAML gets no auto-detect (the console import adds it). The observability
+    # add-on and other vendor-filtered add-ons select vendor=OpenShift. Fixed values, not auto-detect: ACM would rewrite
+    # auto-detect and Argo would revert it.
+    vendor: OpenShift
+    cloud: Other
+    # Switches for the common/ day-2 configuration: "enabled" installs, anything else skips (common/README.md).
+    config.example.com/htpasswd: enabled           # 1 local break-glass admin
+    config.example.com/ad: disabled                # 2 AD/LDAP login + group sync (fill in common/values.yaml first)
+    config.example.com/etcd-encryption: enabled    # 3
+    config.example.com/ntp: enabled                # 4 MachineConfig: rolling reboot
+    config.example.com/console: enabled            # 5 logo, product name, banner
+    config.example.com/namespace-template: enabled # 6
+    config.example.com/rbac: disabled              # 7 needs the AD groups from switch 2
+    config.example.com/ingress-cert: disabled      # 8 enable once the hub secret <cluster>-ingress-cert exists
+    config.example.com/multipath: disabled         # 9 only with SAN LUNs
+    config.example.com/lldp: enabled               # 9
+    config.example.com/metallb: disabled           # 10 enable once metallbAddresses is set in site values
+    config.example.com/alerting: disabled          # 11 e-mail alerts (set the SMTP relay first)
+    config.example.com/image-registry: enabled     # 13 image registry on ontap-nas
+    config.example.com/etcd-backup: enabled        # 14 daily etcd backup CronJob
+    config.example.com/techpreview-guard: enabled  # 15 inform only
+    config.example.com/routing-via-host: disabled  # 16 pods reach the storage subnet over the storage bond
+    config.example.com/mtv-provider: enabled       # 17 MTV provider on the hub: VM migration between clusters
+    config.example.com/dii-collector: disabled     # 18 NetApp Data Infrastructure Insights read-only account
+    config.example.com/mtv-pvc-naming: enabled     # 19 MTV disk names <vm>-disk-<n>
+    config.example.com/log-forwarding: disabled    # 20 infrastructure + audit logs to syslog (set the outputs first)
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  hubAcceptsClient: true
+---
+apiVersion: agent.open-cluster-management.io/v1
+kind: KlusterletAddonConfig
+metadata:
+  name: ocp-a
+  namespace: ocp-a
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  applicationManager:
+    enabled: true
+  certPolicyController:
+    enabled: true
+  policyController:
+    enabled: true
+  searchCollector:
+    enabled: true

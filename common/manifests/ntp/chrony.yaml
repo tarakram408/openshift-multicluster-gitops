@@ -1,0 +1,47 @@
+# Chrony on every node, pointing at your NTP servers (CHANGEME: edit the decoded content, then base64 -w0 it). The ClusterInstance (additionalNTPSources)
+# and the Assisted Installer already set these at install; this keeps them enforced afterwards.
+# MachineConfig: the Machine Config Operator reboots each pool one node at a time.
+# Decoded file content:
+#   # Managed by the common-ntp policy (openshift-multicluster-gitops)
+#   server ntp1.example.com iburst
+#   server ntp2.example.com iburst
+#   server ntp3.example.com iburst
+#   driftfile /var/lib/chrony/drift
+#   makestep 1.0 3
+#   rtcsync
+#   logdir /var/log/chrony
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfig
+metadata:
+  name: 99-master-chrony
+  labels:
+    machineconfiguration.openshift.io/role: master
+spec:
+  config:
+    ignition:
+      version: 3.2.0
+    storage:
+      files:
+        - path: /etc/chrony.conf
+          mode: 420                   # 0644
+          overwrite: true
+          contents:
+            source: data:text/plain;charset=utf-8;base64,IyBNYW5hZ2VkIGJ5IHRoZSBjb21tb24tbnRwIHBvbGljeSAob3BlbnNoaWZ0LW11bHRpY2x1c3Rlci1naXRvcHMpCnNlcnZlciBudHAxLmV4YW1wbGUuY29tIGlidXJzdApzZXJ2ZXIgbnRwMi5leGFtcGxlLmNvbSBpYnVyc3QKc2VydmVyIG50cDMuZXhhbXBsZS5jb20gaWJ1cnN0CmRyaWZ0ZmlsZSAvdmFyL2xpYi9jaHJvbnkvZHJpZnQKbWFrZXN0ZXAgMS4wIDMKcnRjc3luYwpsb2dkaXIgL3Zhci9sb2cvY2hyb255Cg==
+---
+apiVersion: machineconfiguration.openshift.io/v1
+kind: MachineConfig
+metadata:
+  name: 99-worker-chrony
+  labels:
+    machineconfiguration.openshift.io/role: worker
+spec:
+  config:
+    ignition:
+      version: 3.2.0
+    storage:
+      files:
+        - path: /etc/chrony.conf
+          mode: 420                   # 0644
+          overwrite: true
+          contents:
+            source: data:text/plain;charset=utf-8;base64,IyBNYW5hZ2VkIGJ5IHRoZSBjb21tb24tbnRwIHBvbGljeSAob3BlbnNoaWZ0LW11bHRpY2x1c3Rlci1naXRvcHMpCnNlcnZlciBudHAxLmV4YW1wbGUuY29tIGlidXJzdApzZXJ2ZXIgbnRwMi5leGFtcGxlLmNvbSBpYnVyc3QKc2VydmVyIG50cDMuZXhhbXBsZS5jb20gaWJ1cnN0CmRyaWZ0ZmlsZSAvdmFyL2xpYi9jaHJvbnkvZHJpZnQKbWFrZXN0ZXAgMS4wIDMKcnRjc3luYwpsb2dkaXIgL3Zhci9sb2cvY2hyb255Cg==

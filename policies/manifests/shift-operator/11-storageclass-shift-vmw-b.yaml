@@ -1,0 +1,10 @@
+# Shift annotations on ontap-nas-vmw-b (created by the shift-backends policy, vmw-b.yaml), same as
+# 10-storageclass-shift.yaml for ontap-nas-vmw-c: PVCs that MTV creates on it are handed to the Shift listener.
+# musthave: only these annotations are added.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ontap-nas-vmw-b
+  annotations:
+    shift.netapp.io/storage-class-type: shift
+    shift.netapp.io/trident-backend-uuid: '{{ (lookup "trident.netapp.io/v1" "TridentBackendConfig" "trident" "ontap-nas-vmw-b").status.backendInfo.backendUUID }}'

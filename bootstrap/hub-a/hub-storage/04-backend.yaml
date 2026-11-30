@@ -1,0 +1,58 @@
+# NetApp's basic ontap-nas backend sample plus a name template, once per data LIF (hub-a, main hub).
+# Trident's dataLIF takes one address, so the SVM's two NFS data LIFs are two backends on the same SVM and
+# account: the StorageClass spreads volumes across both (storagePools), so NFS traffic uses both nodes. ONTAP moves
+# each LIF to the partner node on failover, so a node outage does not lose either path.
+# Keep advanced fields in step with policies/manifests/trident-config/trident.yaml.
+apiVersion: trident.netapp.io/v1
+kind: TridentBackendConfig
+metadata:
+  name: be-ontap-nas-hub-a-lif1
+  namespace: trident
+spec:
+  version: 1
+  storageDriverName: ontap-nas
+  backendName: ontap-nas-hub-a-lif1
+  managementLIF: CHANGEME_SVM_MGMT_IP
+  dataLIF: CHANGEME_DATA_LIF1_IP          # NFS data LIF on node 1 of the HA pair (storage VLAN)
+  svm: CHANGEME_SVM
+  credentials:
+    name: be-ontap-nas-hub-a-secret          # one secret for both backends
+  storagePrefix: hub_a
+  aggregate: CHANGEME_AGGR1               # aggregate of the node that holds this LIF, so each volume is served locally;
+                                         # must be in the SVM's aggr-list (vserver show -vserver <svm> -fields aggr-list)
+  # nfsMountOptions: nfsvers=4.1
+  # limitAggregateUsage: 80%
+  defaults:
+    nameTemplate: "{{ .config.StoragePrefix }}_{{ .volume.Namespace }}_{{ .volume.RequestName }}"
+    # spaceReserve: none
+    # snapshotPolicy: none
+    # snapshotReserve: "0"
+    # snapshotDir: "false"
+    # exportPolicy: default              # CHANGEME: export policy with rw + superuser for the storage subnet
+---
+apiVersion: trident.netapp.io/v1
+kind: TridentBackendConfig
+metadata:
+  name: be-ontap-nas-hub-a-lif2
+  namespace: trident
+spec:
+  version: 1
+  storageDriverName: ontap-nas
+  backendName: ontap-nas-hub-a-lif2
+  managementLIF: CHANGEME_SVM_MGMT_IP
+  dataLIF: CHANGEME_DATA_LIF2_IP          # NFS data LIF on node 2 of the HA pair (storage VLAN)
+  svm: CHANGEME_SVM
+  credentials:
+    name: be-ontap-nas-hub-a-secret          # one secret for both backends
+  storagePrefix: hub_a
+  aggregate: CHANGEME_AGGR2               # aggregate of the node that holds this LIF, so each volume is served locally;
+                                         # must be in the SVM's aggr-list (vserver show -vserver <svm> -fields aggr-list)
+  # nfsMountOptions: nfsvers=4.1
+  # limitAggregateUsage: 80%
+  defaults:
+    nameTemplate: "{{ .config.StoragePrefix }}_{{ .volume.Namespace }}_{{ .volume.RequestName }}"
+    # spaceReserve: none
+    # snapshotPolicy: none
+    # snapshotReserve: "0"
+    # snapshotDir: "false"
+    # exportPolicy: default              # CHANGEME: export policy with rw + superuser for the storage subnet

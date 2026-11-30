@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="800" viewBox="0 0 1600 800" font-family="Arial, Helvetica, sans-serif">
+<defs>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4A5566"/></marker>
+<marker id="ao" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#C2692B"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#FFFFFF"/>
+<text x="800" y="22.0" font-size="18" font-weight="bold" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">openshift-multicluster-gitops: reference architecture</text>
+<rect x="300" y="48" width="220" height="56" rx="8" fill="#F4F6F8" stroke="#9AA5B5" stroke-width="1.5"/>
+<text x="410.0" y="68.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Platform engineer</text>
+<text x="410.0" y="83.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">git push / pull request</text>
+<path d="M660,52 A140.0,12 0 0 1 940,52 L940,100 A140.0,12 0 0 1 660,100 Z" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<path d="M660,52 A140.0,12 0 0 0 940,52" fill="none" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="800.0" y="74.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Git repository</text>
+<text x="800.0" y="89.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">openshift-multicluster-gitops</text>
+<path d="M520,76 L660,76" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="220" y="140" width="640" height="600" rx="14" fill="#F7F8FA" stroke="#9AA5B5" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="240" y="158.0" font-size="14" font-weight="bold" text-anchor="start" fill="#4A5566" dominant-baseline="middle">Site A (DC1)</text>
+<rect x="900" y="140" width="640" height="600" rx="14" fill="#F7F8FA" stroke="#9AA5B5" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="920" y="158.0" font-size="14" font-weight="bold" text-anchor="start" fill="#4A5566" dominant-baseline="middle">Site B (DC2)</text>
+<rect x="240" y="200" width="600" height="130" rx="10" fill="#FFFFFF" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="260" y="216.0" font-size="13" font-weight="bold" text-anchor="start" fill="#1A1A1A" dominant-baseline="middle">hub-a  ·  main hub, single-node OpenShift</text>
+<rect x="260" y="240" width="170" height="70" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="345.0" y="267.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">OpenShift GitOps</text>
+<text x="345.0" y="282.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">(Argo CD)</text>
+<rect x="450" y="240" width="200" height="70" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="550.0" y="259.4" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">RHACM</text>
+<text x="550.0" y="275.0" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Governance · SiteConfig</text>
+<text x="550.0" y="290.6" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">MTV (cluster to cluster)</text>
+<rect x="670" y="240" width="150" height="70" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="745.0" y="267.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">OADP</text>
+<text x="745.0" y="282.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">hub backup</text>
+<rect x="920" y="200" width="600" height="130" rx="10" fill="#FFFFFF" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="940" y="216.0" font-size="13" font-weight="bold" text-anchor="start" fill="#1A1A1A" dominant-baseline="middle">hub-b  ·  standby hub, single-node OpenShift</text>
+<rect x="940" y="240" width="170" height="70" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="1025.0" y="267.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">OpenShift GitOps</text>
+<text x="1025.0" y="282.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">(Argo CD)</text>
+<rect x="1130" y="240" width="200" height="70" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="1230.0" y="267.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">RHACM (standby)</text>
+<text x="1230.0" y="282.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">passive restore</text>
+<rect x="1350" y="240" width="150" height="70" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="1425.0" y="267.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">OADP</text>
+<text x="1425.0" y="282.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">restore</text>
+<path d="M430,275 L450,275" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<path d="M1110,275 L1130,275" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<rect x="240" y="370" width="600" height="180" rx="10" fill="#FFFFFF" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="260" y="386.0" font-size="13" font-weight="bold" text-anchor="start" fill="#1A1A1A" dominant-baseline="middle">ocp-a  ·  production, primary (dr-role: primary)</text>
+<rect x="260" y="400" width="180" height="60" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="350.0" y="422.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">OpenShift</text>
+<text x="350.0" y="437.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Virtualization</text>
+<rect x="460" y="400" width="140" height="60" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="530.0" y="422.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Trident CSI</text>
+<text x="530.0" y="437.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">ontap-nas</text>
+<rect x="620" y="400" width="200" height="60" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="720.0" y="422.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">MTV + NetApp Shift</text>
+<text x="720.0" y="437.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">(VMware source)</text>
+<rect x="260" y="475" width="560" height="55" rx="8" fill="#F4F6F8" stroke="#9AA5B5" stroke-width="1.5"/>
+<text x="540.0" y="502.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">NMState: bond0 management · bond1 storage · bond2 VM VLANs · bond3 live migration</text>
+<rect x="920" y="370" width="600" height="180" rx="10" fill="#FFFFFF" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="940" y="386.0" font-size="13" font-weight="bold" text-anchor="start" fill="#1A1A1A" dominant-baseline="middle">ocp-b  ·  production, failover (dr-role: failover)</text>
+<rect x="940" y="400" width="180" height="60" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="1030.0" y="422.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">OpenShift</text>
+<text x="1030.0" y="437.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Virtualization</text>
+<rect x="1140" y="400" width="140" height="60" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="1210.0" y="422.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Trident CSI</text>
+<text x="1210.0" y="437.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">ontap-nas</text>
+<rect x="1300" y="400" width="200" height="60" rx="8" fill="#E8EEF7" stroke="#2F4A75" stroke-width="1.5"/>
+<text x="1400.0" y="422.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Day-2 policies</text>
+<text x="1400.0" y="437.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">(same as ocp-a)</text>
+<rect x="940" y="475" width="560" height="55" rx="8" fill="#F4F6F8" stroke="#9AA5B5" stroke-width="1.5"/>
+<text x="1220.0" y="502.5" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">NMState: bond0 management · bond1 storage · bond2 VM VLANs · bond3 live migration</text>
+<path d="M240,612 A190.0,12 0 0 1 620,612 L620,680 A190.0,12 0 0 1 240,680 Z" fill="#FBEFE3" stroke="#C2692B" stroke-width="1.5"/>
+<path d="M240,612 A190.0,12 0 0 0 620,612" fill="none" stroke="#C2692B" stroke-width="1.5"/>
+<text x="430.0" y="644.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">NetApp ONTAP (site A)</text>
+<text x="430.0" y="659.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">SVM: NFS v4.1 (VM disks) · S3 (metrics)</text>
+<rect x="640" y="600" width="200" height="92" rx="8" fill="#F4F6F8" stroke="#9AA5B5" stroke-width="1.5"/>
+<text x="740.0" y="638.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">VMware vCenter</text>
+<text x="740.0" y="653.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">VMs on NFS datastores</text>
+<path d="M920,612 A300.0,12 0 0 1 1520,612 L1520,680 A300.0,12 0 0 1 920,680 Z" fill="#FBEFE3" stroke="#C2692B" stroke-width="1.5"/>
+<path d="M920,612 A300.0,12 0 0 0 1520,612" fill="none" stroke="#C2692B" stroke-width="1.5"/>
+<text x="1220.0" y="644.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">NetApp ONTAP (site B)</text>
+<text x="1220.0" y="659.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">SVM: NFS v4.1 (VM disks) · S3 (hub backups, metrics)</text>
+<rect x="20" y="420" width="170" height="80" rx="8" fill="#F4F6F8" stroke="#9AA5B5" stroke-width="1.5"/>
+<text x="105.0" y="452.2" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">Users and apps</text>
+<text x="105.0" y="467.8" font-size="13" font-weight="normal" text-anchor="middle" fill="#1A1A1A" dominant-baseline="middle">load balancer / GSLB</text>
+<path d="M760,112 L760,170 L345,170 L345,240" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="560" cy="170" r="11" fill="#2F4A75"/>
+<text x="560" y="171.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">1</text>
+<text x="560" y="150.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#2F4A75" dominant-baseline="middle">Argo CD polls git</text>
+<path d="M840,112 L840,170 L1025,170 L1025,240" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="935" cy="170" r="11" fill="#2F4A75"/>
+<text x="935" y="171.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">2</text>
+<path d="M550,310 L550,370" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="550" cy="340" r="11" fill="#2F4A75"/>
+<text x="550" y="341.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">3</text>
+<text x="534" y="341.0" font-size="12" font-weight="normal" text-anchor="end" fill="#2F4A75" dominant-baseline="middle">policies · import · install</text>
+<path d="M630,310 L630,352 L880,352 L880,386 L920,386" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="880" cy="352" r="11" fill="#2F4A75"/>
+<text x="880" y="353.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">3</text>
+<path d="M745,240 L745,184 L1570,184 L1570,646 L1520,646" fill="none" stroke="#C2692B" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ao)"/>
+<circle cx="1570" cy="566" r="11" fill="#2F4A75"/>
+<text x="1570" y="567.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">5</text>
+<text x="1554" y="567.0" font-size="12" font-weight="normal" text-anchor="end" fill="#2F4A75" dominant-baseline="middle">S3 backups</text>
+<path d="M430,550 L430,600" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="430" cy="575" r="11" fill="#2F4A75"/>
+<text x="430" y="576.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">4</text>
+<text x="446" y="576.0" font-size="12" font-weight="normal" text-anchor="start" fill="#2F4A75" dominant-baseline="middle">NFS (storage VLAN)</text>
+<path d="M1220,550 L1220,600" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="1220" cy="575" r="11" fill="#2F4A75"/>
+<text x="1220" y="576.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">4</text>
+<path d="M430,692 L430,722 L1220,722 L1220,692" fill="none" stroke="#C2692B" stroke-width="1.8" marker-end="url(#ao)" marker-start="url(#ao)"/>
+<circle cx="825" cy="722" r="11" fill="#2F4A75"/>
+<text x="825" y="723.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">6</text>
+<text x="825" y="702.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#2F4A75" dominant-baseline="middle">SnapMirror replication</text>
+<path d="M740,600 L740,550" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="740" cy="575" r="11" fill="#2F4A75"/>
+<text x="740" y="576.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">7</text>
+<text x="756" y="576.0" font-size="12" font-weight="normal" text-anchor="start" fill="#2F4A75" dominant-baseline="middle">VM migration</text>
+<path d="M840,505 L920,505" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)" marker-start="url(#ar)"/>
+<circle cx="880" cy="505" r="11" fill="#2F4A75"/>
+<text x="880" y="506.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">8</text>
+<text x="880" y="485.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#2F4A75" dominant-baseline="middle">live migration</text>
+<path d="M190,460 L240,460" fill="none" stroke="#4A5566" stroke-width="1.8" marker-end="url(#ar)"/>
+<circle cx="215" cy="460" r="11" fill="#2F4A75"/>
+<text x="215" y="461.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF" dominant-baseline="middle">9</text>
+<text x="800" y="770.0" font-size="12" font-weight="normal" text-anchor="middle" fill="#4A5566" dominant-baseline="middle">1-2 Git → Argo CD on each hub · 3 RHACM policies to the clusters · 4 NFS · 5 hub backups to S3 · 6 SnapMirror · 7 MTV from vCenter · 8 cross-cluster live migration · 9 user traffic (ingress VIPs, VM VLANs)</text>
+</svg>

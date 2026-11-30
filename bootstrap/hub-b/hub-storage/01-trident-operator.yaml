@@ -1,0 +1,13 @@
+# hub-b (standby hub) only, applied by hand in step 3 of the hub build (README). Certified Trident operator (NetApp guidance),
+# same subscription the trident-operator policy uses on the production clusters.
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: trident-operator
+  namespace: openshift-operators
+spec:
+  channel: stable
+  name: trident-operator
+  source: certified-operators
+  sourceNamespace: openshift-marketplace
+  installPlanApproval: Automatic

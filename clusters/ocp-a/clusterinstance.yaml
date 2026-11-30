@@ -1,0 +1,375 @@
+# ocp-a: production cluster, primary site (DC1). Hub-driven install with the SiteConfig operator.
+# Two ways to bring a cluster under the hub (pick one per cluster in clusters/ocp-a/kustomization.yaml):
+#   - clusterinstance.yaml (this file): the hub installs the cluster on bare metal through Redfish virtual media.
+#     Committing it builds the cluster; removing it (plus a manual prune sync) tears the cluster down.
+#   - managedcluster.yaml: the cluster is installed elsewhere (Assisted Installer, agent-based installer) and imported.
+# The pull secret and BMC secret it references are copied into the "ocp-a" namespace by the install-secrets policy,
+# from the cluster-install-secrets namespace on the hub (bootstrap/secrets/install-secrets.yaml.example).
+# Every CHANGEME must be replaced. Add or remove entries under nodes: to match the hardware.
+apiVersion: siteconfig.open-cluster-management.io/v1alpha1
+kind: ClusterInstance
+metadata:
+  name: ocp-a
+  namespace: ocp-a
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  clusterName: ocp-a
+  baseDomain: example.com                        # CHANGEME
+  clusterImageSetNameRef: img4.22.20-x86-64      # must match hub/acm/clusterimageset-4.22.yaml
+  pullSecretRef:
+    name: assisted-deployment-pull-secret
+  sshPublicKey: "ssh-ed25519 CHANGEME"
+  platformType: BareMetal
+  networkType: OVNKubernetes
+  # installConfigOverrides: '{"fips": true}'     # uncomment for FIPS mode
+  apiVIPs:
+    - CHANGEME_API_VIP                           # api / api-int.ocp-a.<baseDomain>
+  ingressVIPs:
+    - CHANGEME_INGRESS_VIP                       # *.apps.ocp-a.<baseDomain>
+  machineNetwork:
+    - cidr: CHANGEME_MACHINE_CIDR                # management network, e.g. 192.0.2.0/24
+  clusterNetwork:
+    - cidr: 10.128.0.0/14
+      hostPrefix: 23
+  serviceNetwork:
+    - cidr: 172.30.0.0/16
+  additionalNTPSources:
+    - CHANGEME_NTP1
+    - CHANGEME_NTP2
+  extraLabels:
+    ManagedCluster:                              # these labels drive every Placement; keep them equal to managedcluster.yaml
+      cluster.open-cluster-management.io/clusterset: prod
+      env: prod
+      dr-role: primary
+      site: dc1
+      # Switches for the common/ day-2 configuration: "enabled" installs, anything else skips (common/README.md).
+      config.example.com/htpasswd: enabled           # 1 local break-glass admin
+      config.example.com/ad: disabled                # 2 AD/LDAP login + group sync (fill in common/values.yaml first)
+      config.example.com/etcd-encryption: enabled    # 3
+      config.example.com/ntp: enabled                # 4 MachineConfig: rolling reboot
+      config.example.com/console: enabled            # 5 logo, product name, banner
+      config.example.com/namespace-template: enabled # 6
+      config.example.com/rbac: disabled              # 7 needs the AD groups from switch 2
+      config.example.com/ingress-cert: disabled      # 8 enable once the hub secret <cluster>-ingress-cert exists
+      config.example.com/multipath: disabled         # 9 only with SAN LUNs
+      config.example.com/lldp: enabled               # 9
+      config.example.com/metallb: disabled           # 10 enable once metallbAddresses is set in site values
+      config.example.com/alerting: disabled          # 11 e-mail alerts (set the SMTP relay first)
+      config.example.com/image-registry: enabled     # 13 image registry on ontap-nas
+      config.example.com/etcd-backup: enabled        # 14 daily etcd backup CronJob
+      config.example.com/techpreview-guard: enabled  # 15 inform only
+      config.example.com/routing-via-host: disabled  # 16 pods reach the storage subnet over the storage bond
+      config.example.com/mtv-provider: enabled       # 17 MTV provider on the hub: VM migration between clusters
+      config.example.com/dii-collector: disabled     # 18 NetApp Data Infrastructure Insights read-only account
+      config.example.com/mtv-pvc-naming: enabled     # 19 MTV disk names <vm>-disk-<n>
+      config.example.com/log-forwarding: disabled    # 20 infrastructure + audit logs to syslog (set the outputs first)
+  templateRefs:
+    - name: ai-cluster-templates-v1              # default assisted-installer templates shipped with ACM
+      namespace: open-cluster-management
+  nodes:
+    - hostName: ocp-a-cp01.ocp-a.example.com             # CHANGEME
+      role: master
+      bmcAddress: redfish-virtualmedia://CHANGEME_BMC_IP/redfish/v1/Systems/CHANGEME_SYSTEM_ID
+      bmcCredentialsName:
+        name: ocp-a-bmc-secret
+      bootMACAddress: "CHANGEME_MAC_NIC0"            # MAC of the first management NIC
+      bootMode: UEFI
+      automatedCleaningMode: metadata            # wipe disk metadata on deprovision so a redeploy starts clean
+      rootDeviceHints:
+        deviceName: /dev/disk/by-path/CHANGEME   # stable by-path name of the boot disk (sdX names can shift)
+      nodeNetwork:
+        interfaces:                              # management only at install; storage, VM and live migration bonds come by policy
+          - name: ens5f0                         # CHANGEME: NIC on fabric/switch A
+            macAddress: "CHANGEME_MAC_NIC0"
+          - name: ens5f1                         # CHANGEME: NIC on fabric/switch B
+            macAddress: "CHANGEME_MAC_NIC1"
+        config:
+          interfaces:
+            - name: bond0
+              type: bond
+              state: up
+              mtu: 1500
+              ipv4:
+                enabled: false
+              ipv6:
+                enabled: false
+              link-aggregation:
+                mode: active-backup              # no LACP needed; use 802.3ad if the switches run LACP
+                options:
+                  miimon: "100"
+                port:
+                  - ens5f0
+                  - ens5f1
+            - name: bond0.CHANGEME_MGMT_VLAN     # management VLAN (or put the address on bond0 if it is the native VLAN)
+              type: vlan
+              state: up
+              mtu: 1500
+              vlan:
+                base-iface: bond0
+                id: 0                            # CHANGEME: management VLAN ID
+              ipv4:
+                enabled: true
+                dhcp: false
+                address:
+                  - ip: CHANGEME_NODE_IP
+                    prefix-length: 24            # CHANGEME
+              ipv6:
+                enabled: false
+          dns-resolver:
+            config:
+              server:
+                - CHANGEME_DNS1
+                - CHANGEME_DNS2
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: CHANGEME_GATEWAY
+                next-hop-interface: bond0.CHANGEME_MGMT_VLAN
+      templateRefs:
+        - name: ai-node-templates-v1
+          namespace: open-cluster-management
+    - hostName: ocp-a-cp02.ocp-a.example.com             # CHANGEME
+      role: master
+      bmcAddress: redfish-virtualmedia://CHANGEME_BMC_IP/redfish/v1/Systems/CHANGEME_SYSTEM_ID
+      bmcCredentialsName:
+        name: ocp-a-bmc-secret
+      bootMACAddress: "CHANGEME_MAC_NIC0"            # MAC of the first management NIC
+      bootMode: UEFI
+      automatedCleaningMode: metadata            # wipe disk metadata on deprovision so a redeploy starts clean
+      rootDeviceHints:
+        deviceName: /dev/disk/by-path/CHANGEME   # stable by-path name of the boot disk (sdX names can shift)
+      nodeNetwork:
+        interfaces:                              # management only at install; storage, VM and live migration bonds come by policy
+          - name: ens5f0                         # CHANGEME: NIC on fabric/switch A
+            macAddress: "CHANGEME_MAC_NIC0"
+          - name: ens5f1                         # CHANGEME: NIC on fabric/switch B
+            macAddress: "CHANGEME_MAC_NIC1"
+        config:
+          interfaces:
+            - name: bond0
+              type: bond
+              state: up
+              mtu: 1500
+              ipv4:
+                enabled: false
+              ipv6:
+                enabled: false
+              link-aggregation:
+                mode: active-backup              # no LACP needed; use 802.3ad if the switches run LACP
+                options:
+                  miimon: "100"
+                port:
+                  - ens5f0
+                  - ens5f1
+            - name: bond0.CHANGEME_MGMT_VLAN     # management VLAN (or put the address on bond0 if it is the native VLAN)
+              type: vlan
+              state: up
+              mtu: 1500
+              vlan:
+                base-iface: bond0
+                id: 0                            # CHANGEME: management VLAN ID
+              ipv4:
+                enabled: true
+                dhcp: false
+                address:
+                  - ip: CHANGEME_NODE_IP
+                    prefix-length: 24            # CHANGEME
+              ipv6:
+                enabled: false
+          dns-resolver:
+            config:
+              server:
+                - CHANGEME_DNS1
+                - CHANGEME_DNS2
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: CHANGEME_GATEWAY
+                next-hop-interface: bond0.CHANGEME_MGMT_VLAN
+      templateRefs:
+        - name: ai-node-templates-v1
+          namespace: open-cluster-management
+    - hostName: ocp-a-cp03.ocp-a.example.com             # CHANGEME
+      role: master
+      bmcAddress: redfish-virtualmedia://CHANGEME_BMC_IP/redfish/v1/Systems/CHANGEME_SYSTEM_ID
+      bmcCredentialsName:
+        name: ocp-a-bmc-secret
+      bootMACAddress: "CHANGEME_MAC_NIC0"            # MAC of the first management NIC
+      bootMode: UEFI
+      automatedCleaningMode: metadata            # wipe disk metadata on deprovision so a redeploy starts clean
+      rootDeviceHints:
+        deviceName: /dev/disk/by-path/CHANGEME   # stable by-path name of the boot disk (sdX names can shift)
+      nodeNetwork:
+        interfaces:                              # management only at install; storage, VM and live migration bonds come by policy
+          - name: ens5f0                         # CHANGEME: NIC on fabric/switch A
+            macAddress: "CHANGEME_MAC_NIC0"
+          - name: ens5f1                         # CHANGEME: NIC on fabric/switch B
+            macAddress: "CHANGEME_MAC_NIC1"
+        config:
+          interfaces:
+            - name: bond0
+              type: bond
+              state: up
+              mtu: 1500
+              ipv4:
+                enabled: false
+              ipv6:
+                enabled: false
+              link-aggregation:
+                mode: active-backup              # no LACP needed; use 802.3ad if the switches run LACP
+                options:
+                  miimon: "100"
+                port:
+                  - ens5f0
+                  - ens5f1
+            - name: bond0.CHANGEME_MGMT_VLAN     # management VLAN (or put the address on bond0 if it is the native VLAN)
+              type: vlan
+              state: up
+              mtu: 1500
+              vlan:
+                base-iface: bond0
+                id: 0                            # CHANGEME: management VLAN ID
+              ipv4:
+                enabled: true
+                dhcp: false
+                address:
+                  - ip: CHANGEME_NODE_IP
+                    prefix-length: 24            # CHANGEME
+              ipv6:
+                enabled: false
+          dns-resolver:
+            config:
+              server:
+                - CHANGEME_DNS1
+                - CHANGEME_DNS2
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: CHANGEME_GATEWAY
+                next-hop-interface: bond0.CHANGEME_MGMT_VLAN
+      templateRefs:
+        - name: ai-node-templates-v1
+          namespace: open-cluster-management
+    - hostName: ocp-a-wn01.ocp-a.example.com             # CHANGEME
+      role: worker
+      bmcAddress: redfish-virtualmedia://CHANGEME_BMC_IP/redfish/v1/Systems/CHANGEME_SYSTEM_ID
+      bmcCredentialsName:
+        name: ocp-a-bmc-secret
+      bootMACAddress: "CHANGEME_MAC_NIC0"            # MAC of the first management NIC
+      bootMode: UEFI
+      automatedCleaningMode: metadata            # wipe disk metadata on deprovision so a redeploy starts clean
+      rootDeviceHints:
+        deviceName: /dev/disk/by-path/CHANGEME   # stable by-path name of the boot disk (sdX names can shift)
+      nodeNetwork:
+        interfaces:                              # management only at install; storage, VM and live migration bonds come by policy
+          - name: ens5f0                         # CHANGEME: NIC on fabric/switch A
+            macAddress: "CHANGEME_MAC_NIC0"
+          - name: ens5f1                         # CHANGEME: NIC on fabric/switch B
+            macAddress: "CHANGEME_MAC_NIC1"
+        config:
+          interfaces:
+            - name: bond0
+              type: bond
+              state: up
+              mtu: 1500
+              ipv4:
+                enabled: false
+              ipv6:
+                enabled: false
+              link-aggregation:
+                mode: active-backup              # no LACP needed; use 802.3ad if the switches run LACP
+                options:
+                  miimon: "100"
+                port:
+                  - ens5f0
+                  - ens5f1
+            - name: bond0.CHANGEME_MGMT_VLAN     # management VLAN (or put the address on bond0 if it is the native VLAN)
+              type: vlan
+              state: up
+              mtu: 1500
+              vlan:
+                base-iface: bond0
+                id: 0                            # CHANGEME: management VLAN ID
+              ipv4:
+                enabled: true
+                dhcp: false
+                address:
+                  - ip: CHANGEME_NODE_IP
+                    prefix-length: 24            # CHANGEME
+              ipv6:
+                enabled: false
+          dns-resolver:
+            config:
+              server:
+                - CHANGEME_DNS1
+                - CHANGEME_DNS2
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: CHANGEME_GATEWAY
+                next-hop-interface: bond0.CHANGEME_MGMT_VLAN
+      templateRefs:
+        - name: ai-node-templates-v1
+          namespace: open-cluster-management
+    - hostName: ocp-a-wn02.ocp-a.example.com             # CHANGEME
+      role: worker
+      bmcAddress: redfish-virtualmedia://CHANGEME_BMC_IP/redfish/v1/Systems/CHANGEME_SYSTEM_ID
+      bmcCredentialsName:
+        name: ocp-a-bmc-secret
+      bootMACAddress: "CHANGEME_MAC_NIC0"            # MAC of the first management NIC
+      bootMode: UEFI
+      automatedCleaningMode: metadata            # wipe disk metadata on deprovision so a redeploy starts clean
+      rootDeviceHints:
+        deviceName: /dev/disk/by-path/CHANGEME   # stable by-path name of the boot disk (sdX names can shift)
+      nodeNetwork:
+        interfaces:                              # management only at install; storage, VM and live migration bonds come by policy
+          - name: ens5f0                         # CHANGEME: NIC on fabric/switch A
+            macAddress: "CHANGEME_MAC_NIC0"
+          - name: ens5f1                         # CHANGEME: NIC on fabric/switch B
+            macAddress: "CHANGEME_MAC_NIC1"
+        config:
+          interfaces:
+            - name: bond0
+              type: bond
+              state: up
+              mtu: 1500
+              ipv4:
+                enabled: false
+              ipv6:
+                enabled: false
+              link-aggregation:
+                mode: active-backup              # no LACP needed; use 802.3ad if the switches run LACP
+                options:
+                  miimon: "100"
+                port:
+                  - ens5f0
+                  - ens5f1
+            - name: bond0.CHANGEME_MGMT_VLAN     # management VLAN (or put the address on bond0 if it is the native VLAN)
+              type: vlan
+              state: up
+              mtu: 1500
+              vlan:
+                base-iface: bond0
+                id: 0                            # CHANGEME: management VLAN ID
+              ipv4:
+                enabled: true
+                dhcp: false
+                address:
+                  - ip: CHANGEME_NODE_IP
+                    prefix-length: 24            # CHANGEME
+              ipv6:
+                enabled: false
+          dns-resolver:
+            config:
+              server:
+                - CHANGEME_DNS1
+                - CHANGEME_DNS2
+          routes:
+            config:
+              - destination: 0.0.0.0/0
+                next-hop-address: CHANGEME_GATEWAY
+                next-hop-interface: bond0.CHANGEME_MGMT_VLAN
+      templateRefs:
+        - name: ai-node-templates-v1
+          namespace: open-cluster-management

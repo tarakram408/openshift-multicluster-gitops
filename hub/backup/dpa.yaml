@@ -1,0 +1,42 @@
+# Hub backup storage, the same on both hubs: one S3 bucket at the standby site (DC2), so the backups survive the
+# loss of DC1 where hub-a runs. hub-a writes to it (hubs/hub-a/backup-schedule.yaml); hub-b reads it
+# (hubs/hub-b/restore.yaml). The S3 keys are not in git: create the secret by hand on each hub first:
+#   oc create secret generic cloud-credentials -n open-cluster-management-backup --from-file=cloud=<file>
+#   (file content: [default] / aws_access_key_id=... / aws_secret_access_key=...)
+# The namespace and the OADP operator are created by the MultiClusterHub (cluster-backup component).
+apiVersion: oadp.openshift.io/v1alpha1
+kind: DataProtectionApplication
+metadata:
+  name: dpa-hub
+  namespace: open-cluster-management-backup
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  configuration:
+    velero:
+      defaultPlugins: [openshift, aws]
+      podConfig:
+        env:                                    # ONTAP S3 rejects the AWS SDK streaming checksum header
+          - name: AWS_REQUEST_CHECKSUM_CALCULATION
+            value: when_required
+          - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+            value: when_required
+  backupLocations:
+    - name: hub-backup
+      velero:
+        provider: aws
+        default: true
+        credential:
+          name: cloud-credentials
+          key: cloud
+        objectStorage:
+          bucket: acm-backup                    # CHANGEME
+          prefix: hub
+          caCert: CHANGEME_BASE64_PEM   # base64 CA of the S3 endpoint: required when it is signed by a private CA
+        config:
+          region: us-east-1                     # required by the AWS plugin, ignored by ONTAP S3
+          s3Url: https://CHANGEME_S3_ENDPOINT    # S3 endpoint (e.g. ONTAP S3 on the standby site's SVM)
+          s3ForcePathStyle: "true"
+          checksumAlgorithm: ""                 # with the env above: plain UNSIGNED-PAYLOAD, which ONTAP accepts
+          profile: default

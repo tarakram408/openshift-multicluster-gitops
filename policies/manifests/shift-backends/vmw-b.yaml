@@ -1,0 +1,53 @@
+# Trident backend on a VMware SVM (vmw-b: the SVM that holds VMware NFS datastores set B), used only by the
+# NetApp Shift Toolkit: Shift clones the datastore volume on ONTAP and Trident imports the clone as the VM's PVC.
+# Every production cluster gets it, so VMs can be brought in at either site. Volumes it creates are named
+# <cluster>_<ns>_<pvc>. Not for general provisioning: anything created with this StorageClass lands on the VMware SVM.
+# One file per VMware SVM: copy this file for another SVM (and add its Shift annotations in policies/manifests/
+# shift-operator/, its StorageProfile in virtualization-config/storageprofile.yaml and its storage map entries).
+# ONTAP prerequisites on the SVM:
+#   - an account with the http and ontapi applications for Trident (vsadmin role)
+#   - the datastores' export policy allows the clusters' storage subnet read-write with superuser
+#   - no aggregate is pinned below, so clones of a datastore volume on any of the SVM's aggregates belong to this
+#     backend; pin "aggregate:" only if the SVM has a single aggregate
+#   - NetApp recommends Shift source datastores of 5 TB or less
+# Hub secret, never in git:
+#   read -p "vmw-b SVM user: " U; read -s -p "Password: " P; echo
+#   oc -n policies create secret generic ontap-credentials-vmw-b --from-literal=username="$U" --from-literal=password="$P"; unset P
+apiVersion: v1
+kind: Secret
+metadata:
+  name: ontap-credentials-vmw-b
+  namespace: trident
+type: Opaque
+data:
+  username: '{{hub fromSecret "policies" "ontap-credentials-vmw-b" "username" hub}}'
+  password: '{{hub fromSecret "policies" "ontap-credentials-vmw-b" "password" hub}}'
+---
+apiVersion: trident.netapp.io/v1
+kind: TridentBackendConfig
+metadata:
+  name: ontap-nas-vmw-b
+  namespace: trident
+spec:
+  version: 1
+  storageDriverName: ontap-nas
+  backendName: ontap-nas-vmw-b
+  managementLIF: CHANGEME_VMW_B_SVM_MGMT_IP
+  dataLIF: CHANGEME_VMW_B_DATA_LIF_IP     # a data LIF the datastores are mounted from (on the node holding most volumes)
+  svm: CHANGEME_VMW_B_SVM
+  storagePrefix: '{{hub .ManagedClusterName | replace "-" "_" hub}}'
+  credentials:
+    name: ontap-credentials-vmw-b
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ontap-nas-vmw-b
+provisioner: csi.trident.netapp.io
+parameters:
+  backendType: ontap-nas
+  storagePools: "ontap-nas-vmw-b:.*"
+  fsType: nfs
+allowVolumeExpansion: true
+reclaimPolicy: Retain
+volumeBindingMode: Immediate

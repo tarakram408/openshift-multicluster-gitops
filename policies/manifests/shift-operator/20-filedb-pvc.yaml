@@ -1,0 +1,13 @@
+# From the NetApp Shift installer (deploy/filedb-pvc.yaml); storageClassName set to ontap-nas (RWX on NFS).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shift-toolkit-filedb
+  namespace: shift
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: ontap-nas

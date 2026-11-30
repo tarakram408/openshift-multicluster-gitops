@@ -1,0 +1,42 @@
+# VMware source for MTV on the primary cluster (dr-role: primary): the vCenter as MTV provider "vcenter01", with
+# the network and storage maps "vcenter01-to-ocp" (networkmap.yaml, storagemap.yaml here).
+# Migration plans stay per wave and by hand (migration/plan-wave-1.yaml, or the console). docs/vm-migration.md.
+#
+# vCenter login: hub secret with the user and password only, never in git (copied here by the policy). Create it
+# once on the hub:
+#   read -p "vCenter user (user@vsphere.local): " U; read -s -p "Password: " P; echo
+#   oc -n policies create secret generic vcenter-credentials-<cluster> --from-literal=user="$U" --from-literal=password="$P"; unset P
+#   oc -n policies label secret vcenter-credentials-<cluster> cluster.open-cluster-management.io/backup=""
+# vCenter certificate trust: cacert below is the base64 of the chain vCenter presents (public, so it can be in git):
+#   openssl s_client -connect <vcenter>:443 -showcerts </dev/null 2>/dev/null | sed -n '/BEGIN/,/END/p' | base64 -w0
+# vCenter FQDN: site value vcenterFQDN.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: vcenter-credentials
+  namespace: openshift-mtv
+  labels:
+    createdForProviderType: vsphere
+    createdForResourceType: providers
+type: Opaque
+data:
+  user: '{{hub fromSecret "policies" (printf "vcenter-credentials-%s" .ManagedClusterName) "user" hub}}'
+  password: '{{hub fromSecret "policies" (printf "vcenter-credentials-%s" .ManagedClusterName) "password" hub}}'
+  insecureSkipVerify: ZmFsc2U=           # "false"
+  cacert: CHANGEME_BASE64_PEM
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: Provider
+metadata:
+  name: vcenter01
+  namespace: openshift-mtv
+spec:
+  type: vsphere
+  url: 'https://{{hub fromConfigMap "policies" (printf "%s-site-values" .ManagedClusterName) "vcenterFQDN" hub}}/sdk'
+  secret:
+    name: vcenter-credentials
+    namespace: openshift-mtv
+  settings:
+    sdkEndpoint: vcenter
+    # No vddkInitImage here: this provider is for Shift (cold), which converts the disks in place. Warm migrations
+    # use the second provider vcenter01-vddk (provider-vddk.yaml).

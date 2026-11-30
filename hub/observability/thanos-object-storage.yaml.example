@@ -1,0 +1,36 @@
+# Copy to thanos-object-storage.yaml (git-ignored), fill in, and apply on the hub it belongs to:
+#   oc apply -f hub/observability/thanos-object-storage.yaml
+# Each hub has its own bucket: acm-metrics-hub-a on hub-a, acm-metrics-hub-b on hub-b.
+# Also, once per hub, the S3 root CA and the pull secret:
+#   oc -n open-cluster-management-observability create secret generic thanos-s3-ca --from-file=ca.crt=<s3-ca>.pem
+#   The CA is that of the S3 endpoint holding this hub's bucket. If thanos-store and thanos-compact crash-loop with
+#   "x509: certificate signed by unknown authority", check the bucket and endpoint in thanos.yaml first, then the CA.
+#   After a change: oc delete pod -n open-cluster-management-observability -l app.kubernetes.io/name=thanos-store
+#   (and thanos-compact).
+# Standby hub: the observability operator labels thanos-object-storage for the hub backup by itself, so the main
+#   hub's copy is in every credentials backup and the standby's passive restore brings it over, pointing the standby
+#   at the main hub's bucket. On the standby, create its own secret (its own bucket, endpoint and keys) WITHOUT velero
+#   labels, and after each restore check: oc get secret thanos-object-storage -n open-cluster-management-observability \
+#   -o jsonpath='{.data.thanos\.yaml}' | base64 -d | grep -E "bucket|endpoint". See hub/backup/README.md.
+#   oc create namespace open-cluster-management-observability --dry-run=client -o yaml | oc apply -f -
+#   oc create secret generic multiclusterhub-operator-pull-secret -n open-cluster-management-observability \
+#     --from-literal=.dockerconfigjson="$(oc extract secret/pull-secret -n openshift-config --to=-)" \
+#     --type=kubernetes.io/dockerconfigjson
+apiVersion: v1
+kind: Secret
+metadata:
+  name: thanos-object-storage
+  namespace: open-cluster-management-observability
+type: Opaque
+stringData:
+  thanos.yaml: |
+    type: s3
+    config:
+      bucket: acm-metrics-hub-a          # CHANGEME: acm-metrics-hub-b on hub-b
+      endpoint: CHANGEME_S3_ENDPOINT     # host[:port], no https://
+      insecure: false
+      access_key: CHANGEME
+      secret_key: CHANGEME
+      http_config:
+        tls_config:
+          ca_file: /etc/minio/certs/ca.crt   # from the secret thanos-s3-ca (tlsSecretName in the MultiClusterObservability)

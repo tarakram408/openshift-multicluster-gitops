@@ -1,0 +1,14 @@
+# Lets the hub's Bare Metal Operator manage BareMetalHosts in the managed-cluster namespaces.
+apiVersion: metal3.io/v1alpha1
+kind: Provisioning
+metadata:
+  name: provisioning-configuration
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  provisioningNetwork: Disabled   # virtual media only, no PXE network
+  watchAllNamespaces: true
+  # Ironic hands the BMCs http://<hub IP>:6180/redfish/boot-<node>.iso instead of the https://...:6183 link signed
+  # by the hub's own CA, for BMCs that do not trust that CA. Remove it if the BMCs mount over HTTPS. Applying it
+  # restarts metal3.
+  disableVirtualMediaTLS: true

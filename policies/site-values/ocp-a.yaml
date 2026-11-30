@@ -1,0 +1,36 @@
+# Values that differ for ocp-a. Policies look these up by cluster name, so the manifests stay identical.
+# Must be in the "policies" namespace: hub templates can only read from the policy's own namespace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ocp-a-site-values
+  namespace: policies
+data:
+  # NetApp ONTAP (Trident backends ontap-nas-lif1 / ontap-nas-lif2, StorageClass ontap-nas). The SVM login is the
+  # hub secret ontap-credentials-ocp-a. Volumes are named ocp_a_<namespace>_<pvc> (storagePrefix from the
+  # cluster name), so clusters can share an SVM without mixing volumes.
+  ontapManagementLIF: "CHANGEME_SVM_MGMT_IP"
+  ontapSVM: "CHANGEME_SVM"
+  ontapDataLIF: "CHANGEME_DATA_LIF1_IP"           # data LIF on the first node of the HA pair
+  ontapAggregate: "CHANGEME_AGGR1"
+  ontapDataLIF2: "CHANGEME_DATA_LIF2_IP"          # data LIF on the partner node
+  ontapAggregate2: "CHANGEME_AGGR2"
+  ontapExportPolicy: "default"                    # CHANGEME: export policy with rw + superuser for the storage subnet
+  # Live migration network: a pod-assigned pool (whereabouts) on the live migration VLAN, not one address per node.
+  # Size: one address per node + 2 synchronization controllers + spares for rolling updates.
+  # For cross-cluster live migration both clusters share one subnet and each excludes the other's range: the two
+  # pools must never overlap.
+  liveMigrationSubnets: "CHANGEME_LM_CIDR"        # e.g. 192.0.2.0/25
+  liveMigrationExclude: "CHANGEME_LM_EXCLUDE"     # comma-separated CIDRs outside this cluster's range
+  # common/ day-2 configuration (used only where the matching config.example.com label is enabled)
+  deschedulerMode: "Predictive"                   # descheduler: Predictive logs only; "Automatic" rebalances VMs
+  vcenterFQDN: "CHANGEME_VCENTER_FQDN"           # MTV VMware source (policy mtv-vmware-source; dr-role=primary only)
+  vddkInitImage: "CHANGEME_VDDK_IMAGE"            # VMware VDDK image pinned by digest (scripts/build-vddk-image.sh prints it)
+  consoleProductName: "OpenShift OCP-A"      # browser tab title (common console policy)
+  bannerText: "PRODUCTION - ocp-a (primary) - changes are made through git only"
+  bannerColor: "#ffffff"
+  bannerBackground: "#a30000"
+  metallbAddresses: "CHANGEME_FIRST_IP-CHANGEME_LAST_IP"   # free range on the management network, if MetalLB is enabled
+  alertClusterName: "ocp-a"                         # shown in the alert e-mail subject
+  alertEmailFrom: "openshift-ocp-a-alert@example.com"   # CHANGEME
+  vmTagEnforcement: "Warn"                        # required VM tags on new VMs: Warn (created, with a warning) or Deny (refused)

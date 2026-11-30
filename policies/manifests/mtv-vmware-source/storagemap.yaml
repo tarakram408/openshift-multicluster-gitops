@@ -1,0 +1,37 @@
+# MTV storage map vCenter -> this cluster (policy mtv-vmware-source), for Shift (cold) plans: each NFS datastore
+# maps to the Shift StorageClass on its own SVM (policies shift-backends, shift-operator); MTV creates the disk PVCs
+# there and Shift clones and converts the VMDKs in place. One entry per datastore; datastores on an SVM without a
+# Shift backend cannot use Shift (use the VDDK map instead).
+# Warm plans use the VDDK map instead (storagemap-vddk.yaml), to ontap-nas.
+# Each datastore by vCenter id AND name: the console's storage map page lists only entries that carry the id, and the
+# policy is mustonlyhave, so the entries must match what MTV and the console expect. Ids: scripts/datastore-ids.sh, or
+# oc -n openshift-mtv get storagemap <map> -o json | jq '.status.references'.
+apiVersion: forklift.konveyor.io/v1beta1
+kind: StorageMap
+metadata:
+  name: vcenter01-to-ocp
+  namespace: openshift-mtv
+spec:
+  provider:
+    source:
+      name: vcenter01
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    - source:
+        id: datastore-CHANGEME                  # vCenter MoRef id (scripts/datastore-ids.sh)
+        name: nfs_ds_a1                        # CHANGEME: datastore name in vCenter
+      destination:
+        storageClass: ontap-nas-vmw-a
+    - source:
+        id: datastore-CHANGEME                  # vCenter MoRef id (scripts/datastore-ids.sh)
+        name: nfs_ds_b1                        # CHANGEME: datastore name in vCenter
+      destination:
+        storageClass: ontap-nas-vmw-b
+    - source:
+        id: datastore-CHANGEME                  # vCenter MoRef id (scripts/datastore-ids.sh)
+        name: nfs_ds_c1                        # CHANGEME: datastore name in vCenter
+      destination:
+        storageClass: ontap-nas-vmw-c

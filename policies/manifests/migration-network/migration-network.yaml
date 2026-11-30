@@ -1,0 +1,52 @@
+# Dedicated live migration network (Red Hat's pattern: OVS bridge + OVN localnet): bond3 on two NICs in OVS bridge
+# br-lm, mapped to localnet "lm-trunk". VLAN 333 (CHANGEME) is tagged by the NAD; the nodes get no address on it.
+# The virt-handler pods take their addresses from liveMigrationSubnets minus liveMigrationExclude in each cluster's
+# site values, so each cluster uses its own range of one shared subnet.
+# virtualization-config/hyperconverged.yaml points live migration at it (liveMigrationConfig.network).
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: live-migration
+spec:
+  nodeSelector:
+    node-role.kubernetes.io/worker: ""
+  maxUnavailable: 1
+  desiredState:
+    interfaces:
+      - name: bond3
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: false
+        ipv6:
+          enabled: false
+        link-aggregation:
+          mode: active-backup
+          options:
+            miimon: "100"
+          port:
+            - ens5f4                 # CHANGEME: NIC on fabric/switch A
+            - ens5f5                 # CHANGEME: NIC on fabric/switch B
+      - name: br-lm
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options:
+            stp: false
+          port:
+            - name: bond3
+    ovn:
+      bridge-mappings:
+        - localnet: lm-trunk
+          bridge: br-lm
+          state: present
+---
+apiVersion: k8s.cni.cncf.io/v1
+kind: NetworkAttachmentDefinition
+metadata:
+  name: live-migration
+  namespace: openshift-cnv
+spec:
+  config: '{"cniVersion":"0.4.0","name":"live-migration","type":"ovn-k8s-cni-overlay","topology":"localnet","physicalNetworkName":"lm-trunk","netAttachDefName":"openshift-cnv/live-migration","vlanID":333,"mtu":1500,"subnets":"{{hub fromConfigMap "policies" (printf "%s-site-values" .ManagedClusterName) "liveMigrationSubnets" hub}}","excludeSubnets":"{{hub fromConfigMap "policies" (printf "%s-site-values" .ManagedClusterName) "liveMigrationExclude" hub}}"}'

@@ -1,0 +1,37 @@
+# MTV network map vCenter -> this cluster (policy mtv-vmware-source), for the Shift provider vcenter01.
+# One entry per VMware port group that has VMs, each mapped to the NAD named after it in the 'default' namespace
+# (policies/manifests/vm-networks/): "_" and "." become "-" (the Multus webhook accepts only DNS-1123 labels).
+# Add an entry when a VM on another port group is migrated. Keep networkmap-vddk.yaml in step.
+---
+apiVersion: forklift.konveyor.io/v1beta1
+kind: NetworkMap
+metadata:
+  name: vcenter01-to-ocp
+  namespace: openshift-mtv
+spec:
+  provider:
+    source:
+      name: vcenter01
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+  - source:
+      name: dv_vm_vlan101
+    destination:
+      type: multus
+      namespace: default
+      name: vm-vlan101
+  - source:
+      name: dv_vm_vlan102
+    destination:
+      type: multus
+      namespace: default
+      name: vm-vlan102
+  - source:
+      name: vm-vlan101
+    destination:
+      type: multus
+      namespace: default
+      name: vm-storage-vlan555

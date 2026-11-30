@@ -1,0 +1,42 @@
+# MTV storage map for the VDDK provider vcenter01-vddk (warm migrations): every datastore to ontap-nas (the
+# cluster's own SVM), NOT to a Shift StorageClass: MTV refuses a warm plan that targets Shift.
+# The disks are copied over the network and land on the cluster's own storage, so no clone split or storage move
+# is needed afterwards.
+# Each datastore by vCenter id AND name: the console's storage map page lists only entries that carry the id, and the
+# policy is mustonlyhave, so the entries must match what MTV and the console expect. Ids: scripts/datastore-ids.sh
+# with PROVIDER=vcenter01-vddk.
+apiVersion: forklift.konveyor.io/v1beta1
+kind: StorageMap
+metadata:
+  name: vcenter01-vddk-storagemap
+  namespace: openshift-mtv
+spec:
+  provider:
+    source:
+      name: vcenter01-vddk
+      namespace: openshift-mtv
+    destination:
+      name: host
+      namespace: openshift-mtv
+  map:
+    - source:
+        id: datastore-CHANGEME                  # vCenter MoRef id (scripts/datastore-ids.sh)
+        name: nfs_ds_a1                        # CHANGEME: datastore name in vCenter
+      destination:
+        storageClass: ontap-nas
+        accessMode: ReadWriteMany
+        volumeMode: Filesystem
+    - source:
+        id: datastore-CHANGEME                  # vCenter MoRef id (scripts/datastore-ids.sh)
+        name: nfs_ds_b1                        # CHANGEME: datastore name in vCenter
+      destination:
+        storageClass: ontap-nas
+        accessMode: ReadWriteMany
+        volumeMode: Filesystem
+    - source:
+        id: datastore-CHANGEME                  # vCenter MoRef id (scripts/datastore-ids.sh)
+        name: nfs_ds_c1                        # CHANGEME: datastore name in vCenter
+      destination:
+        storageClass: ontap-nas
+        accessMode: ReadWriteMany
+        volumeMode: Filesystem

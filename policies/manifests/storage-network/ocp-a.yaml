@@ -1,0 +1,226 @@
+# Storage network for ocp-a, added after install (management only at install time).
+# One NNCP per node: same bond and VLAN everywhere, a different static address on the storage subnet.
+# bond1 is a port of the OVS bridge br-storage: the node's NFS address sits on the internal port nfs222
+# (access VLAN 222 in this example), and the bridge mapping storage-trunk gives VMs in-guest NFS VLANs.
+# Trident mounts NFS through nfs222. Replace the NIC names, VLAN and addresses (CHANGEME) for each node.
+# Both clusters' files are in one policy; an NNCP whose hostname matches no node does nothing.
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: storage-ocp-a-cp01
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: ocp-a-cp01.ocp-a.example.com      # CHANGEME: must equal the node name (oc get nodes)
+  desiredState:
+    interfaces:
+      - name: bond1
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4: { enabled: false }
+        ipv6: { enabled: false }
+        link-aggregation:
+          mode: active-backup
+          options: { miimon: "100" }
+          port: [ens5f6, ens5f7]             # CHANGEME: the two storage NICs
+      # OVS bridge on bond1: carries the node's NFS address (access port) and, through the
+      # OVN mapping "storage-trunk", VM networks on the storage VLANs (policies/manifests/vm-networks/).
+      - name: br-storage
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options: { stp: false }
+          port:
+            - name: bond1
+            - name: nfs222
+              vlan: { mode: access, tag: 222 }     # CHANGEME: NFS VLAN
+      - name: nfs222
+        type: ovs-interface
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: true
+          dhcp: false
+          address: [{ ip: CHANGEME_STORAGE_IP, prefix-length: 24 }]
+        ipv6: { enabled: false }
+    ovn:
+      bridge-mappings:
+        - localnet: storage-trunk              # VM networks on the storage VLANs
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: storage-ocp-a-cp02
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: ocp-a-cp02.ocp-a.example.com      # CHANGEME: must equal the node name (oc get nodes)
+  desiredState:
+    interfaces:
+      - name: bond1
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4: { enabled: false }
+        ipv6: { enabled: false }
+        link-aggregation:
+          mode: active-backup
+          options: { miimon: "100" }
+          port: [ens5f6, ens5f7]             # CHANGEME: the two storage NICs
+      # OVS bridge on bond1: carries the node's NFS address (access port) and, through the
+      # OVN mapping "storage-trunk", VM networks on the storage VLANs (policies/manifests/vm-networks/).
+      - name: br-storage
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options: { stp: false }
+          port:
+            - name: bond1
+            - name: nfs222
+              vlan: { mode: access, tag: 222 }     # CHANGEME: NFS VLAN
+      - name: nfs222
+        type: ovs-interface
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: true
+          dhcp: false
+          address: [{ ip: CHANGEME_STORAGE_IP, prefix-length: 24 }]
+        ipv6: { enabled: false }
+    ovn:
+      bridge-mappings:
+        - localnet: storage-trunk              # VM networks on the storage VLANs
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: storage-ocp-a-cp03
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: ocp-a-cp03.ocp-a.example.com      # CHANGEME: must equal the node name (oc get nodes)
+  desiredState:
+    interfaces:
+      - name: bond1
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4: { enabled: false }
+        ipv6: { enabled: false }
+        link-aggregation:
+          mode: active-backup
+          options: { miimon: "100" }
+          port: [ens5f6, ens5f7]             # CHANGEME: the two storage NICs
+      # OVS bridge on bond1: carries the node's NFS address (access port) and, through the
+      # OVN mapping "storage-trunk", VM networks on the storage VLANs (policies/manifests/vm-networks/).
+      - name: br-storage
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options: { stp: false }
+          port:
+            - name: bond1
+            - name: nfs222
+              vlan: { mode: access, tag: 222 }     # CHANGEME: NFS VLAN
+      - name: nfs222
+        type: ovs-interface
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: true
+          dhcp: false
+          address: [{ ip: CHANGEME_STORAGE_IP, prefix-length: 24 }]
+        ipv6: { enabled: false }
+    ovn:
+      bridge-mappings:
+        - localnet: storage-trunk              # VM networks on the storage VLANs
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: storage-ocp-a-wn01
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: ocp-a-wn01.ocp-a.example.com      # CHANGEME: must equal the node name (oc get nodes)
+  desiredState:
+    interfaces:
+      - name: bond1
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4: { enabled: false }
+        ipv6: { enabled: false }
+        link-aggregation:
+          mode: active-backup
+          options: { miimon: "100" }
+          port: [ens5f6, ens5f7]             # CHANGEME: the two storage NICs
+      # OVS bridge on bond1: carries the node's NFS address (access port) and, through the
+      # OVN mapping "storage-trunk", VM networks on the storage VLANs (policies/manifests/vm-networks/).
+      - name: br-storage
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options: { stp: false }
+          port:
+            - name: bond1
+            - name: nfs222
+              vlan: { mode: access, tag: 222 }     # CHANGEME: NFS VLAN
+      - name: nfs222
+        type: ovs-interface
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: true
+          dhcp: false
+          address: [{ ip: CHANGEME_STORAGE_IP, prefix-length: 24 }]
+        ipv6: { enabled: false }
+    ovn:
+      bridge-mappings:
+        - localnet: storage-trunk              # VM networks on the storage VLANs
+---
+apiVersion: nmstate.io/v1
+kind: NodeNetworkConfigurationPolicy
+metadata:
+  name: storage-ocp-a-wn02
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: ocp-a-wn02.ocp-a.example.com      # CHANGEME: must equal the node name (oc get nodes)
+  desiredState:
+    interfaces:
+      - name: bond1
+        type: bond
+        state: up
+        mtu: 1500
+        ipv4: { enabled: false }
+        ipv6: { enabled: false }
+        link-aggregation:
+          mode: active-backup
+          options: { miimon: "100" }
+          port: [ens5f6, ens5f7]             # CHANGEME: the two storage NICs
+      # OVS bridge on bond1: carries the node's NFS address (access port) and, through the
+      # OVN mapping "storage-trunk", VM networks on the storage VLANs (policies/manifests/vm-networks/).
+      - name: br-storage
+        type: ovs-bridge
+        state: up
+        bridge:
+          allow-extra-patch-ports: true
+          options: { stp: false }
+          port:
+            - name: bond1
+            - name: nfs222
+              vlan: { mode: access, tag: 222 }     # CHANGEME: NFS VLAN
+      - name: nfs222
+        type: ovs-interface
+        state: up
+        mtu: 1500
+        ipv4:
+          enabled: true
+          dhcp: false
+          address: [{ ip: CHANGEME_STORAGE_IP, prefix-length: 24 }]
+        ipv6: { enabled: false }
+    ovn:
+      bridge-mappings:
+        - localnet: storage-trunk              # VM networks on the storage VLANs
